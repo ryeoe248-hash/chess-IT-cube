@@ -12,10 +12,22 @@
   border-radius: 40px;
 }
 
+.center-zone {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .anketa {
   display: flex;
+  flex-direction: column;
   gap: 16px;
-  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  font-size: 1.5rem;
 }
