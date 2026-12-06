@@ -18,3 +18,7 @@
   flex-wrap: wrap;
   align-items: center;
 }
+
+.text {
+  justify-content: center;
+}
