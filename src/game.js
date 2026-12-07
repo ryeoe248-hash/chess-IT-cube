@@ -61,6 +61,7 @@ board.addEventListener("click", (e) => {
   if (selected && isLegalMove(selected.cell, cell, selected.color)) {
     movePiece(selected.cell, cell);
     turn = turn === "white" ? "black" : "white";
+    flipBoard();
     clearSelection();
     return;
   }
@@ -129,4 +130,15 @@ function isLegalMove(from, to, color) {
   }
 
   return false;
+}
+
+function flipBoard() {
+  board.classList.toggle("flipped");
+
+  for (const coords of document.querySelectorAll(
+    ".coords-left, .coords-bottom",
+  )) {
+    const spans = [...coords.children];
+    spans.reverse().forEach((span) => coords.appendChild(span));
+  }
 }
