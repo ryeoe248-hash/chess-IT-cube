@@ -1,5 +1,12 @@
 const board = document.querySelector(".board");
 
+const players = {
+  white: localStorage.getItem("playerWhite") || "Белые",
+  black: localStorage.getItem("playerBlack") || "Чёрные",
+};
+
+const turnIndicator = document.getElementById("turn-indicator");
+
 for (let row = 0; row < 8; row++) {
   for (let col = 0; col < 8; col++) {
     const square = document.createElement("div");
@@ -62,6 +69,7 @@ board.addEventListener("click", (e) => {
     movePiece(selected.cell, cell);
     turn = turn === "white" ? "black" : "white";
     flipBoard();
+    updateTurnIndicator();
     clearSelection();
     return;
   }
@@ -90,6 +98,10 @@ function showHints(fromCell, color) {
       square.classList.add("hint");
     }
   }
+}
+
+function updateTurnIndicator() {
+  turnIndicator.textContent = `Ход: ${players[turn]}`;
 }
 
 function movePiece(fromCell, toCell) {
@@ -142,3 +154,5 @@ function flipBoard() {
     spans.reverse().forEach((span) => coords.appendChild(span));
   }
 }
+
+updateTurnIndicator();
