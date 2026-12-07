@@ -1,0 +1,48 @@
+.board-wrap {
+  display: grid;
+  grid-template-columns: 30px auto;
+  grid-template-rows: auto 30px;
+  width: fit-content;
+  margin: 40px auto;
+}
+
+.board {
+  width: 640px;
+  height: 640px;
+  border: 6px solid #4a3520;
+  border-radius: 4px;
+
+  background: conic-gradient(
+    #f0d9b5 0 25%,
+    #b58863 0 50%,
+    #f0d9b5 0 75%,
+    #b58863 0
+  );
+  background-size: 160px 160px;
+}
+
+.coords-left,
+.coords-bottom {
+  display: grid;
+  place-items: center;
+  gap: 0;
+}
+
+.coords-left {
+  grid-row: 1;
+  grid-column: 1;
+  grid-template-rows: repeat(8, 80px);
+}
+
+.coords-bottom {
+  grid-column: 2;
+  grid-row: 2;
+  grid-template-columns: repeat(8, 80px);
+}
+
+.coords-left span,
+.coords-bottom span {
+  font-size: 18px;
+  font-weight: bold;
+  color: #4a3520;
+}
