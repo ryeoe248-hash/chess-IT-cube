@@ -1,10 +1,5 @@
 const board = document.querySelector(".board");
 
-const players = {
-  white: localStorage.getItem("playerWhite") || "Белые",
-  black: localStorage.getItem("playerBlack") || "Чёрные",
-};
-
 const turnIndicator = document.getElementById("turn-indicator");
 
 for (let row = 0; row < 8; row++) {
@@ -101,7 +96,9 @@ function showHints(fromCell, color) {
 }
 
 function updateTurnIndicator() {
-  turnIndicator.textContent = `Ход: ${players[turn]}`;
+  const p1 = localStorage.getItem("player1") || "Игрок 1";
+  const p2 = localStorage.getItem("player2") || "Игрок 2";
+  turnIndicator.textContent = `Ход: ${turn === "white" ? p1 : p2}`;
 }
 
 function movePiece(fromCell, toCell) {
