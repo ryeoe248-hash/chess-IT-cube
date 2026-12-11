@@ -1,0 +1,90 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.interface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(100 100 100);
+  width: min(90vw, 1200px);
+  min-height: 400px;
+  padding: 10px;
+  margin: 20px auto;
+  border-radius: 40px;
+}
+
+.center-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.anketa {
+  display: flex;
+  flex-direction: column; /* поля и кнопка друг под другом */
+  gap: 16px;
+  width: min(90vw, 360px);
+  margin-top: 32px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.field input {
+  padding: 16px;
+  font-size: 22px;
+  border-radius: 10px;
+  border: 2px solid #4a3520;
+  background: #fff;
+}
+
+#startbtn {
+  padding: 20px 24px;
+  font-size: 22px;
+  font-weight: bold;
+  border-radius: 12px;
+  border: none;
+  background: #4a3520;
+  color: #fff;
+  cursor: pointer;
+}
+
+#startbtn:active {
+  transform: scale(0.97);
+}
+
+h1 {
+  margin: 0;
+  color: #fff;
+  text-align: center;
+}
+
+@font-face {
+  font-family: "Halvarbreit";
+  src: url("/src/fonts/halvarbreit-xbd.woff2") format("woff2");
+  font-style: normal;
+}
+
+body {
+  font-family: "Halvarbreit", sans-serif;
+}
