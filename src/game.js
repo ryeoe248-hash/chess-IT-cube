@@ -54,6 +54,15 @@ function cellName(col, row) {
 let selected = null;
 let turn = "white";
 
+function EndMoveBtn() {
+  turn = turn === "white" ? "black" : "white";
+  flipBoard();
+  updateTurnIndicator();
+  clearSelection();
+}
+
+EndMoveBtn.addEventListener("click", EndMoveBtn);
+
 board.addEventListener("click", (e) => {
   const square = e.target.closest(".square");
   if (!square) return;
@@ -62,10 +71,7 @@ board.addEventListener("click", (e) => {
 
   if (selected && isLegalMove(selected.cell, cell, selected.color)) {
     movePiece(selected.cell, cell);
-    turn = turn === "white" ? "black" : "white";
-    flipBoard();
-    updateTurnIndicator();
-    clearSelection();
+
     return;
   }
 

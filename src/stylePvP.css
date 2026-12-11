@@ -32,7 +32,7 @@ body {
 
 .anketa {
   display: flex;
-  flex-direction: column; /* поля и кнопка друг под другом */
+  flex-direction: column;
   gap: 16px;
   width: min(90vw, 360px);
   margin-top: 32px;
