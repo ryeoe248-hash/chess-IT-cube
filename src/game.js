@@ -11,15 +11,130 @@ for (let row = 0; row < 8; row++) {
   }
 }
 
-const pawns = {
-  white: ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2"],
-  black: ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7"],
+const pieces = {
+  white: {
+    rook: ["a1", "h1"],
+    horse: ["b1", "g1"],
+    elephant: ["c1", "f1"],
+    queen: ["d1"],
+    king: ["e1"],
+    pawn: ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2"],
+  },
+  black: {
+    rook: ["a8", "h8"],
+    horse: ["b8", "g8"],
+    elephant: ["c8", "f8"],
+    queen: ["d8"],
+    king: ["e8"],
+    pawn: ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7"],
+  },
 };
 
 for (const color of ["white", "black"]) {
-  for (const cell of pawns[color]) {
-    placePiece(color, "pawn", cell);
+  for (const type of Object.keys(pieces[color])) {
+    for (const cell of pieces[color][type]) {
+      placePiece(color, type, cell);
+    }
   }
+}
+
+function getMoves(from, color) {
+  const piece = getPieceAt(from);
+  if (!piece) return [];
+
+  const type = piece.piece;
+  const { col, row } = parseCell(from);
+  const enemy = color === "white" ? "black" : "white";
+  const moves = [];
+
+  const ray = (dc, dr) => {
+    for (let i = 1; i <= 8; i++) {
+      const target = cellName(col + dc * i, row + dr * i);
+      if (!target) break;
+      const occupant = getPieceAt(target);
+      if (!occupant) {
+        moves.push(target);
+      } else {
+        if (occupant.color === enemy) moves.push(target);
+        break;
+      }
+    }
+  };
+
+  const jump = (dc, dr) => {
+    const target = cellName(col + dc, row + dr);
+    if (!target) return;
+    const occupant = getPieceAt(target);
+    if (!occupant || occupant.color === enemy) moves.push(target);
+  };
+
+  if (type === "rook") {
+    ray(1, 0);
+    ray(-1, 0);
+    ray(0, 1);
+    ray(0, -1);
+  }
+
+  if (type === "elephant") {
+    ray(1, 1);
+    ray(1, -1);
+    ray(-1, 1);
+    ray(-1, -1);
+  }
+
+  if (type === "queen") {
+    ray(1, 0);
+    ray(-1, 0);
+    ray(0, 1);
+    ray(0, -1);
+    ray(1, 1);
+    ray(1, -1);
+    ray(-1, 1);
+    ray(-1, -1);
+  }
+
+  if (type === "horse") {
+    jump(1, 2);
+    jump(2, 1);
+    jump(-1, 2);
+    jump(-2, 1);
+    jump(1, -2);
+    jump(2, -1);
+    jump(-1, -2);
+    jump(-2, -1);
+  }
+
+  if (type === "king") {
+    jump(1, 0);
+    jump(-1, 0);
+    jump(0, 1);
+    jump(0, -1);
+    jump(1, 1);
+    jump(1, -1);
+    jump(-1, 1);
+    jump(-1, -1);
+  }
+
+  if (type === "pawn") {
+    const dir = color === "white" ? 1 : -1;
+    const startRow = color === "white" ? 2 : 7;
+
+    const ahead = cellName(col, row + dir);
+    if (ahead && !getPieceAt(ahead)) {
+      moves.push(ahead);
+      const double = cellName(col, row + dir * 2);
+      if (row === startRow && double && !getPieceAt(double)) moves.push(double);
+    }
+
+    for (const dc of [-1, 1]) {
+      const target = cellName(col + dc, row + dir);
+      if (!target) continue;
+      const occupant = getPieceAt(target);
+      if (occupant && occupant.color === enemy) moves.push(target);
+    }
+  }
+
+  return moves;
 }
 
 function placePiece(color, type, cell) {
@@ -53,6 +168,7 @@ function cellName(col, row) {
 
 let selected = null;
 let turn = "white";
+let moved = false;
 
 board.addEventListener("click", (e) => {
   const square = e.target.closest(".square");
@@ -60,16 +176,14 @@ board.addEventListener("click", (e) => {
   const cell = square.dataset.cell;
   const piece = getPieceAt(cell);
 
-  if (selected && isLegalMove(selected.cell, cell, selected.color)) {
+  if (selected && !moved && isLegalMove(selected.cell, cell, selected.color)) {
     movePiece(selected.cell, cell);
-    turn = turn === "white" ? "black" : "white";
-    flipBoard();
-    updateTurnIndicator();
+    moved = true;
     clearSelection();
     return;
   }
 
-  if (piece && piece.color === turn) {
+  if (piece && piece.color === turn && !moved) {
     clearSelection();
     selected = { cell, color: piece.color };
     square.classList.add("selected");
@@ -78,6 +192,17 @@ board.addEventListener("click", (e) => {
   }
 
   clearSelection();
+});
+
+const EndMoveBtn = document.getElementById("End-Move");
+
+EndMoveBtn.addEventListener("click", () => {
+  turn = turn === "white" ? "black" : "white";
+  moved = false;
+  flipBoard();
+  updateTurnIndicator();
+  clearSelection();
+  return;
 });
 
 function clearSelection() {
@@ -109,36 +234,7 @@ function movePiece(fromCell, toCell) {
 }
 
 function isLegalMove(from, to, color) {
-  const a = parseCell(from);
-  const b = parseCell(to);
-  const dir = color === "white" ? 1 : -1;
-  const startRow = color === "white" ? 2 : 7;
-  const target = getPieceAt(to);
-
-  if (b.col === a.col && b.row === a.row + dir && !target) return true;
-
-  const middle = cellName(a.col, a.row + dir);
-  if (
-    b.col === a.col &&
-    a.row === startRow &&
-    b.row === a.row + 2 * dir &&
-    middle &&
-    !getPieceAt(middle) &&
-    !target
-  ) {
-    return true;
-  }
-
-  if (
-    Math.abs(b.col - a.col) === 1 &&
-    b.row === a.row + dir &&
-    target &&
-    target.color !== color
-  ) {
-    return true;
-  }
-
-  return false;
+  return getMoves(from, color).includes(to);
 }
 
 function flipBoard() {
