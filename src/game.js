@@ -38,6 +38,41 @@ for (const color of ["white", "black"]) {
   }
 }
 
+let selected = null;
+let turn = "white";
+let moved = false;
+let gameOver = false;
+let castlingBlocked = false;
+
+function placePiece(color, type, cell) {
+  const square = board.querySelector(`[data-cell="${cell}"]`);
+  const img = document.createElement("img");
+  img.src = `/img/${type}-${color}.png`;
+  img.alt = `${color} ${type}`;
+  img.className = "piece";
+  img.dataset.piece = type;
+  img.dataset.color = color;
+  square.appendChild(img);
+}
+
+function getPieceAt(cell) {
+  const square = board.querySelector(`[data-cell="${cell}"]`);
+  const img = square.querySelector(".piece");
+  return img
+    ? { piece: img.dataset.piece, color: img.dataset.color, el: img }
+    : null;
+}
+
+function parseCell(cell) {
+  return { col: "abcdefgh".indexOf(cell[0]), row: Number(cell[1]) };
+}
+
+function cellName(col, row) {
+  return col < 0 || col > 7 || row < 1 || row > 8
+    ? null
+    : `${"abcdefgh"[col]}${row}`;
+}
+
 function getMoves(from, color) {
   const piece = getPieceAt(from);
   if (!piece) return [];
@@ -113,6 +148,31 @@ function getMoves(from, color) {
     jump(1, -1);
     jump(-1, 1);
     jump(-1, -1);
+
+    if (!piece.el.dataset.moved && !castlingBlocked) {
+      const homeRow = color === "white" ? 1 : 8;
+
+      const tryCastle = (rookCol, emptyCols, kingPath) => {
+        const rook = getPieceAt(cellName(rookCol, homeRow));
+        if (!rook || rook.piece !== "rook" || rook.color !== color) return;
+        if (rook.el.dataset.moved) return;
+
+        for (const c of emptyCols) {
+          if (getPieceAt(cellName(c, homeRow))) return;
+        }
+
+        castlingBlocked = true;
+        const safe = kingPath.every(
+          (c) => !isAttacked(cellName(c, homeRow), enemy),
+        );
+        castlingBlocked = false;
+
+        if (safe) moves.push(cellName(kingPath[kingPath.length - 1], homeRow));
+      };
+
+      tryCastle(7, [5, 6], [4, 5, 6]);
+      tryCastle(0, [3, 2, 1], [4, 3, 2]);
+    }
   }
 
   if (type === "pawn") {
@@ -137,73 +197,106 @@ function getMoves(from, color) {
   return moves;
 }
 
-function placePiece(color, type, cell) {
-  const square = board.querySelector(`[data-cell="${cell}"]`);
-  const img = document.createElement("img");
-  img.src = `/img/${type}-${color}.png`;
-  img.alt = `${color} ${type}`;
-  img.className = "piece";
-  img.dataset.piece = type;
-  img.dataset.color = color;
-  square.appendChild(img);
+function isLegalMove(from, to, color) {
+  if (!getMoves(from, color).includes(to)) return false;
+
+  const mover = getPieceAt(from);
+  if (!mover) return false;
+
+  const captured = getPieceAt(to);
+  if (captured) captured.el.remove();
+  board.querySelector(`[data-cell="${to}"]`).appendChild(mover.el);
+
+  const inCheck = isCheck(color);
+
+  board.querySelector(`[data-cell="${from}"]`).appendChild(mover.el);
+  if (captured)
+    board.querySelector(`[data-cell="${to}"]`).appendChild(captured.el);
+
+  return !inCheck;
 }
 
-function getPieceAt(cell) {
-  const square = board.querySelector(`[data-cell="${cell}"]`);
-  const img = square.querySelector(".piece");
-  return img
-    ? { piece: img.dataset.piece, color: img.dataset.color, el: img }
-    : null;
-}
-
-function parseCell(cell) {
-  return { col: "abcdefgh".indexOf(cell[0]), row: Number(cell[1]) };
-}
-
-function cellName(col, row) {
-  return col < 0 || col > 7 || row < 1 || row > 8
-    ? null
-    : `${"abcdefgh"[col]}${row}`;
-}
-
-let selected = null;
-let turn = "white";
-let moved = false;
-
-board.addEventListener("click", (e) => {
-  const square = e.target.closest(".square");
-  if (!square) return;
-  const cell = square.dataset.cell;
-  const piece = getPieceAt(cell);
-
-  if (selected && !moved && isLegalMove(selected.cell, cell, selected.color)) {
-    movePiece(selected.cell, cell);
-    moved = true;
-    clearSelection();
-    return;
+function findKing(color) {
+  for (const square of board.querySelectorAll(".square")) {
+    const p = getPieceAt(square.dataset.cell);
+    if (p && p.piece === "king" && p.color === color) {
+      return square.dataset.cell;
+    }
   }
+  return null;
+}
 
-  if (piece && piece.color === turn && !moved) {
-    clearSelection();
-    selected = { cell, color: piece.color };
-    square.classList.add("selected");
-    showHints(cell, piece.color);
-    return;
+function isAttacked(cell, byColor) {
+  castlingBlocked = true;
+  let result = false;
+  for (const square of board.querySelectorAll(".square")) {
+    const p = getPieceAt(square.dataset.cell);
+    if (p && p.color === byColor) {
+      if (getMoves(square.dataset.cell, byColor).includes(cell)) {
+        result = true;
+        break;
+      }
+    }
   }
+  castlingBlocked = false;
+  return result;
+}
 
-  clearSelection();
-});
+function isCheck(color) {
+  const king = findKing(color);
+  if (!king) return false;
+  const enemy = color === "white" ? "black" : "white";
+  return isAttacked(king, enemy);
+}
 
-const EndMoveBtn = document.getElementById("End-Move");
+function canEscapeCheck(color) {
+  for (const square of board.querySelectorAll(".square")) {
+    const p = getPieceAt(square.dataset.cell);
+    if (!p || p.color !== color) continue;
+    const from = square.dataset.cell;
 
-EndMoveBtn.addEventListener("click", () => {
-  turn = turn === "white" ? "black" : "white";
-  moved = false;
-  flipBoard();
-  updateTurnIndicator();
-  clearSelection();
-  return;
-});
+    for (const to of getMoves(from, color)) {
+      const mover = p.el;
+      const captured = getPieceAt(to);
+
+      if (captured) captured.el.remove();
+      board.querySelector(`[data-cell="${to}"]`).appendChild(mover);
+
+      const stillCheck = isCheck(color);
+
+      board.querySelector(`[data-cell="${from}"]`).appendChild(mover);
+      if (captured)
+        board.querySelector(`[data-cell="${to}"]`).appendChild(captured.el);
+
+      if (!stillCheck) return true;
+    }
+  }
+  return false;
+}
+
+function movePiece(fromCell, toCell) {
+  const mover = getPieceAt(fromCell);
+  const img = mover.el;
+  const captured = getPieceAt(toCell);
+  if (captured) captured.el.remove();
+  board.querySelector(`[data-cell="${toCell}"]`).appendChild(img);
+  img.dataset.moved = "1";
+
+  const a = parseCell(fromCell);
+  const b = parseCell(toCell);
+  if (mover.piece === "king" && Math.abs(b.col - a.col) === 2) {
+    const homeRow = mover.color === "white" ? 1 : 8;
+    const rookFromCol = b.col > a.col ? 7 : 0;
+    const rookToCol = b.col > a.col ? 5 : 3;
+    const rook = getPieceAt(cellName(rookFromCol, homeRow));
+    if (rook) {
+      board
+        .querySelector(`[data-cell="${cellName(rookToCol, homeRow)}"]`)
+        .appendChild(rook.el);
+      rook.el.dataset.moved = "1";
+    }
+  }
+}
 
 function clearSelection() {
   selected = null;
@@ -226,17 +319,6 @@ function updateTurnIndicator() {
   turnIndicator.textContent = `Ход: ${turn === "white" ? p1 : p2}`;
 }
 
-function movePiece(fromCell, toCell) {
-  const img = getPieceAt(fromCell).el;
-  const captured = getPieceAt(toCell);
-  if (captured) captured.el.remove();
-  board.querySelector(`[data-cell="${toCell}"]`).appendChild(img);
-}
-
-function isLegalMove(from, to, color) {
-  return getMoves(from, color).includes(to);
-}
-
 function flipBoard() {
   board.classList.toggle("flipped");
 
@@ -247,5 +329,55 @@ function flipBoard() {
     spans.reverse().forEach((span) => coords.appendChild(span));
   }
 }
+
+board.addEventListener("click", (e) => {
+  if (gameOver) return;
+  const square = e.target.closest(".square");
+  if (!square) return;
+  const cell = square.dataset.cell;
+  const piece = getPieceAt(cell);
+
+  if (selected && !moved && isLegalMove(selected.cell, cell, selected.color)) {
+    movePiece(selected.cell, cell);
+    moved = true;
+    clearSelection();
+
+    const losing = turn === "white" ? "black" : "white";
+    if (isCheck(losing)) {
+      if (!canEscapeCheck(losing)) {
+        gameOver = true;
+        const winner =
+          turn === "white"
+            ? localStorage.getItem("player1") || "Игрок 1"
+            : localStorage.getItem("player2") || "Игрок 2";
+        turnIndicator.textContent = `Мат! Победил ${winner}`;
+      } else {
+        turnIndicator.textContent = "Шах!";
+      }
+    }
+    return;
+  }
+
+  if (piece && piece.color === turn && !moved) {
+    clearSelection();
+    selected = { cell, color: piece.color };
+    square.classList.add("selected");
+    showHints(cell, piece.color);
+    return;
+  }
+
+  clearSelection();
+});
+
+const EndMoveBtn = document.getElementById("End-Move");
+
+EndMoveBtn.addEventListener("click", () => {
+  if (gameOver) return;
+  turn = turn === "white" ? "black" : "white";
+  moved = false;
+  flipBoard();
+  updateTurnIndicator();
+  clearSelection();
+});
 
 updateTurnIndicator();
