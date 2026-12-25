@@ -324,8 +324,17 @@ function checkPromotion(cell, onDone) {
     const img = document.createElement("img");
     img.src = `/img/${type}-${p.color}.png`;
     btn.appendChild(img);
-    btn.addEventListener("click");
+    btn.addEventListener("click", () => {
+      p.el.src = `/img/${type}-${p.color}.png`;
+      p.el.dataset.piece = type;
+      menu.remove();
+      promotionPending = false;
+      onDone();
+    });
+    menu.appendChild(btn);
   }
+
+  document.body.appendChild(menu);
 }
 
 function clearSelection() {
