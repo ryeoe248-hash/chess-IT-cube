@@ -13,6 +13,7 @@ body {
 }
 
 body {
+  position: relative;
   margin: 0;
   padding: 8px;
   display: flex;
@@ -131,15 +132,23 @@ button {
   font-family: "Halvarbreit", sans-serif;
 }
 
-.buttons {
+/* .buttons {
   display: flex;
   flex-direction: column;
   gap: 16px;
   align-items: flex-start;
   margin-top: 32px;
+} */
+.controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.buttons button {
+.controls button {
   padding: 20px 24px;
   font-size: 22px;
   font-weight: bold;
@@ -150,6 +159,6 @@ button {
   cursor: pointer;
 }
 
-.buttons button:active {
+.controls button:active {
   transform: scale(0.97);
 }
