@@ -43,6 +43,7 @@ let turn = "white";
 let moved = false;
 let gameOver = false;
 let castlingBlocked = false;
+let promotionPending = false;
 
 function placePiece(color, type, cell) {
   const square = board.querySelector(`[data-cell="${cell}"]`);
@@ -298,6 +299,44 @@ function movePiece(fromCell, toCell) {
   }
 }
 
+function checkPromotion(cell, onDone) {
+  const p = getPieceAt(cell);
+  if (!p || p.piece !== "pawn") {
+    onDone();
+    return;
+  }
+
+  const row = Number(cell[1]);
+  const isWhiteEnd = p.color === "white" && row === 8;
+  const isBlackEnd = p.color === "black" && row === 1;
+  if (!isWhiteEnd && !isBlackEnd) {
+    onDone();
+    return;
+  }
+
+  promotionPending = true;
+
+  const menu = document.createElement("div");
+  menu.className = "promotion";
+
+  for (const type of ["queen", "rook", "elephant", "horse"]) {
+    const btn = document.createElement("button");
+    const img = document.createElement("img");
+    img.src = `/img/${type}-${p.color}.png`;
+    btn.appendChild(img);
+    btn.addEventListener("click", () => {
+      p.el.src = `/img/${type}-${p.color}.png`;
+      p.el.dataset.piece = type;
+      menu.remove();
+      promotionPending = false;
+      onDone();
+    });
+    menu.appendChild(btn);
+  }
+
+  document.body.appendChild(menu);
+}
+
 function clearSelection() {
   selected = null;
   board
@@ -331,7 +370,7 @@ function flipBoard() {
 }
 
 board.addEventListener("click", (e) => {
-  if (gameOver) return;
+  if (gameOver || promotionPending) return;
   const square = e.target.closest(".square");
   if (!square) return;
   const cell = square.dataset.cell;
@@ -342,19 +381,21 @@ board.addEventListener("click", (e) => {
     moved = true;
     clearSelection();
 
-    const losing = turn === "white" ? "black" : "white";
-    if (isCheck(losing)) {
-      if (!canEscapeCheck(losing)) {
-        gameOver = true;
-        const winner =
-          turn === "white"
-            ? localStorage.getItem("player1") || "Игрок 1"
-            : localStorage.getItem("player2") || "Игрок 2";
-        turnIndicator.textContent = `Мат! Победил ${winner}`;
-      } else {
-        turnIndicator.textContent = "Шах!";
+    checkPromotion(cell, () => {
+      const losing = turn === "white" ? "black" : "white";
+      if (isCheck(losing)) {
+        if (!canEscapeCheck(losing)) {
+          gameOver = true;
+          const winner =
+            turn === "white"
+              ? localStorage.getItem("player1") || "Игрок 1"
+              : localStorage.getItem("player2") || "Игрок 2";
+          turnIndicator.textContent = `Мат! Победил ${winner}`;
+        } else {
+          turnIndicator.textContent = "Шах!";
+        }
       }
-    }
+    });
     return;
   }
 
