@@ -307,9 +307,9 @@ function checkPromotion(cell, onDone) {
   }
 
   const row = Number(cell[1]);
-  const inWhiteEnd = p.color === "white";
-  const inBlackEnd = p.color === "black";
-  if (!inWhiteEnd && !inBlackEnd) {
+  const isWhiteEnd = p.color === "white" && row === 8;
+  const isBlackEnd = p.color === "black" && row === 1;
+  if (!isWhiteEnd && !isBlackEnd) {
     onDone();
     return;
   }
@@ -370,7 +370,7 @@ function flipBoard() {
 }
 
 board.addEventListener("click", (e) => {
-  if (gameOver) return;
+  if (gameOver || promotionPending) return;
   const square = e.target.closest(".square");
   if (!square) return;
   const cell = square.dataset.cell;
@@ -381,19 +381,21 @@ board.addEventListener("click", (e) => {
     moved = true;
     clearSelection();
 
-    const losing = turn === "white" ? "black" : "white";
-    if (isCheck(losing)) {
-      if (!canEscapeCheck(losing)) {
-        gameOver = true;
-        const winner =
-          turn === "white"
-            ? localStorage.getItem("player1") || "Игрок 1"
-            : localStorage.getItem("player2") || "Игрок 2";
-        turnIndicator.textContent = `Мат! Победил ${winner}`;
-      } else {
-        turnIndicator.textContent = "Шах!";
+    checkPromotion(cell, () => {
+      const losing = turn === "white" ? "black" : "white";
+      if (isCheck(losing)) {
+        if (!canEscapeCheck(losing)) {
+          gameOver = true;
+          const winner =
+            turn === "white"
+              ? localStorage.getItem("player1") || "Игрок 1"
+              : localStorage.getItem("player2") || "Игрок 2";
+          turnIndicator.textContent = `Мат! Победил ${winner}`;
+        } else {
+          turnIndicator.textContent = "Шах!";
+        }
       }
-    }
+    });
     return;
   }
 
@@ -417,6 +419,18 @@ EndMoveBtn.addEventListener("click", () => {
   flipBoard();
   updateTurnIndicator();
   clearSelection();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (gameOver || promotionPending) return;
+  if ((e.key === "E", "e", "у", "У" || " ")) {
+    e.preventDefault();
+    turn = turn === "white" ? "black" : "white";
+    moved = false;
+    flipBoard();
+    updateTurnIndicator();
+    clearSelection();
+  }
 });
 
 updateTurnIndicator();

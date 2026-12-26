@@ -1,0 +1,50 @@
+.interface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(100 100 100);
+  width: min(90vw, 1200px);
+  min-height: 400px;
+  padding: 10px;
+  margin: 20px auto;
+  border-radius: 40px;
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 32px;
+}
+
+.buttons button {
+  padding: 20px 24px;
+  font-size: 22px;
+  font-weight: bold;
+  border-radius: 12px;
+  border: none;
+  background: #4a3520;
+  color: #fff;
+  cursor: pointer;
+}
+
+.buttons button:active {
+  transform: scale(0.97);
+}
+
+h1 {
+  margin: 0;
+  color: #fff;
+}
+
+@font-face {
+  font-family: "Halvarbreit";
+  src: url("/src/fonts/halvarbreit-xbd.woff2") format("woff2");
+  font-style: normal;
+}
+
+body {
+  font-family: "Halvarbreit", sans-serif;
+}
